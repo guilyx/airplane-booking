@@ -20,7 +20,17 @@ interface Props {
   onBooked: (b: Booking) => void;
 }
 
-export function Review({ headingRef, state, update, holder, now, today, draft, onBack, onBooked }: Props) {
+export function Review({
+  headingRef,
+  state,
+  update,
+  holder,
+  now,
+  today,
+  draft,
+  onBack,
+  onBooked,
+}: Props) {
   const flight = draft.flight!;
   const cabin = draft.cabin!;
   const [agreed, setAgreed] = useState(false);
@@ -30,12 +40,24 @@ export function Review({ headingRef, state, update, holder, now, today, draft, o
 
   const price = useMemo(() => {
     const fare = adultFare(flight, cabin, loadFactor(state, flight, cabin, now), today);
-    return priceBooking(flight, cabin, fare, draft.passengers.map((p) => ({ type: p.type, seat: findSeat(flight.aircraft, p.seat) })));
+    return priceBooking(
+      flight,
+      cabin,
+      fare,
+      draft.passengers.map((p) => ({ type: p.type, seat: findSeat(flight.aircraft, p.seat) })),
+    );
   }, [flight, cabin, state, now, today, draft.passengers]);
 
   function confirm() {
     setBusy(true);
-    const res = createBooking(state, { flight, cabin, passengers: draft.passengers, holder, now: Date.now(), today });
+    const res = createBooking(state, {
+      flight,
+      cabin,
+      passengers: draft.passengers,
+      holder,
+      now: Date.now(),
+      today,
+    });
     setBusy(false);
     if (!res.ok) {
       setError(res.error);
@@ -62,9 +84,17 @@ export function Review({ headingRef, state, update, holder, now, today, draft, o
             <p className="key">
               {flight.number} · {longDate(flight.date)}
             </p>
-            <RouteLine from={flight.from} to={flight.to} departs={clock(flight.departs)} arrives={clock(flight.arrives)} dayOffset={flight.dayOffset} duration={duration(flight.durationMin)} />
+            <RouteLine
+              from={flight.from}
+              to={flight.to}
+              departs={clock(flight.departs)}
+              arrives={clock(flight.arrives)}
+              dayOffset={flight.dayOffset}
+              duration={duration(flight.durationMin)}
+            />
             <p className="flight-meta">
-              {airport(flight.from).name} → {airport(flight.to).name} · {CABIN_LABEL[cabin]} · {AIRCRAFT[flight.aircraft].name}
+              {airport(flight.from).name} → {airport(flight.to).name} · {CABIN_LABEL[cabin]} ·{' '}
+              {AIRCRAFT[flight.aircraft].name}
             </p>
           </article>
 
@@ -101,11 +131,19 @@ export function Review({ headingRef, state, update, holder, now, today, draft, o
           <h2 className="h3">Price</h2>
           <PriceTable price={price} />
           <p className="muted small">
-            Cancel any time before departure: taxes back, plus {Math.round(REFUND_RATE[cabin] * 100)}% of the fare. Seat fees aren’t refunded.
+            Cancel any time before departure: taxes back, plus{' '}
+            {Math.round(REFUND_RATE[cabin] * 100)}% of the fare. Seat fees aren’t refunded.
           </p>
           <label className="check" htmlFor={agreeId}>
-            <input id={agreeId} type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
-            <span>I understand this is a demo: no payment is taken and no real ticket is issued.</span>
+            <input
+              id={agreeId}
+              type="checkbox"
+              checked={agreed}
+              onChange={(e) => setAgreed(e.target.checked)}
+            />
+            <span>
+              I understand this is a demo: no payment is taken and no real ticket is issued.
+            </span>
           </label>
           {error && (
             <p className="form-error" role="alert">
@@ -113,7 +151,11 @@ export function Review({ headingRef, state, update, holder, now, today, draft, o
             </p>
           )}
           <div className="actions actions-stack">
-            <button className="btn btn-primary btn-block" onClick={confirm} disabled={!agreed || busy}>
+            <button
+              className="btn btn-primary btn-block"
+              onClick={confirm}
+              disabled={!agreed || busy}
+            >
               Book for {money(price.total)}
             </button>
             <button className="btn btn-ghost btn-block" onClick={onBack}>

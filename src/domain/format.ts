@@ -1,4 +1,8 @@
-const euro = new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+const euro = new Intl.NumberFormat('en-IE', {
+  style: 'currency',
+  currency: 'EUR',
+  maximumFractionDigits: 0,
+});
 
 export function money(amount: number): string {
   return euro.format(amount);
@@ -20,7 +24,13 @@ export function duration(minutes: number): string {
 /** "2026-12-24" → "Thu 24 Dec 2026". */
 export function longDate(date: string): string {
   const d = new Date(`${date}T12:00:00Z`);
-  return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  return d.toLocaleDateString('en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
 }
 
 /** Local calendar date as YYYY-MM-DD. */

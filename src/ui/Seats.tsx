@@ -22,15 +22,36 @@ export function initials(p: { firstName: string; lastName: string }): string {
   return `${p.firstName.trim()[0] ?? ''}${p.lastName.trim()[0] ?? ''}`.toUpperCase() || '?';
 }
 
-export function Seats({ headingRef, state, update, holder, now, draft, onChange, onBack, onDone }: Props) {
+export function Seats({
+  headingRef,
+  state,
+  update,
+  holder,
+  now,
+  draft,
+  onChange,
+  onBack,
+  onDone,
+}: Props) {
   const flight = draft.flight!;
   const cabin = draft.cabin!;
   const passengers = draft.passengers;
-  const [active, setActive] = useState(() => Math.max(0, passengers.findIndex((p) => !p.seat)));
+  const [active, setActive] = useState(() =>
+    Math.max(
+      0,
+      passengers.findIndex((p) => !p.seat),
+    ),
+  );
   const [message, setMessage] = useState<string | null>(null);
 
-  const status = useMemo(() => seatStatus(state, flight, Date.now(), { holder }), [state, flight, holder, now]);
-  const assigned = useMemo(() => new Map(passengers.filter((p) => p.seat).map((p) => [p.seat, initials(p)])), [passengers]);
+  const status = useMemo(
+    () => seatStatus(state, flight, now, { holder }),
+    [state, flight, holder, now],
+  );
+  const assigned = useMemo(
+    () => new Map(passengers.filter((p) => p.seat).map((p) => [p.seat, initials(p)])),
+    [passengers],
+  );
   const current = passengers[active]!;
 
   function pick(seat: Seat) {
@@ -45,7 +66,9 @@ export function Seats({ headingRef, state, update, holder, now, draft, onChange,
     }
     if (ownerIndex >= 0) {
       setActive(ownerIndex);
-      setMessage(`Seat ${seat.id} belongs to ${passengers[ownerIndex]!.firstName}. Switched to them.`);
+      setMessage(
+        `Seat ${seat.id} belongs to ${passengers[ownerIndex]!.firstName}. Switched to them.`,
+      );
       return;
     }
     const rule = seatRuleError(seat, cabin, current.birthDate, flight.date);
@@ -58,7 +81,9 @@ export function Seats({ headingRef, state, update, holder, now, draft, onChange,
     const updated = passengers.map((p, i) => (i === active ? { ...p, seat: seat.id } : p));
     onChange(updated);
     const fee = seatFee(seat);
-    setMessage(`${current.firstName}: seat ${seat.id}${fee ? `, ${money(fee)}` : ''}. Held for 10 minutes.`);
+    setMessage(
+      `${current.firstName}: seat ${seat.id}${fee ? `, ${money(fee)}` : ''}. Held for 10 minutes.`,
+    );
     const nextEmpty = updated.findIndex((p) => !p.seat);
     if (nextEmpty >= 0) setActive(nextEmpty);
   }
@@ -68,15 +93,22 @@ export function Seats({ headingRef, state, update, holder, now, draft, onChange,
     const t = Date.now();
     const st = seatStatus(state, flight, t, { holder });
     const free = allSeats(flight.aircraft).filter(
-      (s) => s.cabin === cabin && (st.get(s.id) === 'free' || st.get(s.id) === 'mine') && seatFee(s) === 0 && !s.exit,
+      (s) =>
+        s.cabin === cabin &&
+        (st.get(s.id) === 'free' || st.get(s.id) === 'mine') &&
+        seatFee(s) === 0 &&
+        !s.exit,
     );
     const need = passengers.filter((p) => !p.seat);
     if (need.length === 0) return;
     const byRow = new Map<number, Seat[]>();
     for (const s of free) byRow.set(s.row, [...(byRow.get(s.row) ?? []), s]);
-    const rowFit = [...byRow.values()].find((seats) => seats.filter((s) => !assigned.has(s.id)).length >= need.length);
+    const rowFit = [...byRow.values()].find(
+      (seats) => seats.filter((s) => !assigned.has(s.id)).length >= need.length,
+    );
     const pool = (rowFit ?? free).filter((s) => !assigned.has(s.id));
-    if (pool.length < need.length) return setMessage('Not enough free standard seats. Pick from the map.');
+    if (pool.length < need.length)
+      return setMessage('Not enough free standard seats. Pick from the map.');
     let next = state;
     let k = 0;
     const updated = passengers.map((p) => {
@@ -88,10 +120,18 @@ export function Seats({ headingRef, state, update, holder, now, draft, onChange,
     });
     update(next);
     onChange(updated);
-    setMessage(`Assigned ${updated.filter((p) => p.seat).map((p) => p.seat).join(', ')}.`);
+    setMessage(
+      `Assigned ${updated
+        .filter((p) => p.seat)
+        .map((p) => p.seat)
+        .join(', ')}.`,
+    );
   }
 
-  const fees = passengers.reduce((sum, p) => sum + (p.seat ? seatFee(findSeat(flight.aircraft, p.seat)!) : 0), 0);
+  const fees = passengers.reduce(
+    (sum, p) => sum + (p.seat ? seatFee(findSeat(flight.aircraft, p.seat)!) : 0),
+    0,
+  );
   const allSeated = passengers.every((p) => p.seat);
 
   return (
@@ -113,7 +153,11 @@ export function Seats({ headingRef, state, update, holder, now, draft, onChange,
           <ul className="pax-pills" role="list">
             {passengers.map((p, i) => (
               <li key={i}>
-                <button className={`pill${i === active ? ' is-active' : ''}`} aria-pressed={i === active} onClick={() => setActive(i)}>
+                <button
+                  className={`pill${i === active ? ' is-active' : ''}`}
+                  aria-pressed={i === active}
+                  onClick={() => setActive(i)}
+                >
                   <span className="pill-initials" aria-hidden="true">
                     {initials(p)}
                   </span>
@@ -126,7 +170,8 @@ export function Seats({ headingRef, state, update, holder, now, draft, onChange,
             ))}
           </ul>
           <p className="muted small">
-            Use the map, or the arrow keys once a seat has focus. Enter picks it. Pick your own seat again to give it up.
+            Use the map, or the arrow keys once a seat has focus. Enter picks it. Pick your own seat
+            again to give it up.
           </p>
           <button className="btn btn-ghost btn-block" onClick={autoAssign} disabled={allSeated}>
             Assign free seats for me
@@ -149,7 +194,9 @@ export function Seats({ headingRef, state, update, holder, now, draft, onChange,
           )}
           <div className="actions actions-stack">
             <button className="btn btn-primary btn-block" onClick={onDone} disabled={!allSeated}>
-              {allSeated ? 'Review booking' : `${passengers.filter((p) => !p.seat).length} still to seat`}
+              {allSeated
+                ? 'Review booking'
+                : `${passengers.filter((p) => !p.seat).length} still to seat`}
             </button>
             <button className="btn btn-ghost btn-block" onClick={onBack}>
               Back

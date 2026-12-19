@@ -37,7 +37,10 @@ export class MemoryStore implements BookingStore {
 export class LocalStore implements BookingStore {
   readonly persistent: boolean;
   private fallback = new MemoryStore();
-  constructor(private storage: Pick<Storage, 'getItem' | 'setItem'> | undefined, private key = STORAGE_KEY) {
+  constructor(
+    private storage: Pick<Storage, 'getItem' | 'setItem'> | undefined,
+    private key = STORAGE_KEY,
+  ) {
     this.persistent = LocalStore.works(storage);
   }
 

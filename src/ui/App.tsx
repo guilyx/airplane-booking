@@ -31,7 +31,14 @@ export interface Draft {
 }
 
 function blankPassengers(types: PassengerType[]): Draft['passengers'] {
-  return types.map((type) => ({ firstName: '', lastName: '', type, birthDate: '', passport: '', seat: '' }));
+  return types.map((type) => ({
+    firstName: '',
+    lastName: '',
+    type,
+    birthDate: '',
+    passport: '',
+    seat: '',
+  }));
 }
 
 export function App() {
@@ -72,15 +79,29 @@ export function App() {
       </a>
       <header className="topbar">
         <div className="topbar-inner">
-          <button className="brand" onClick={() => { setView('book'); }} aria-label="Waypoint Air, book a flight">
+          <button
+            className="brand"
+            onClick={() => {
+              setView('book');
+            }}
+            aria-label="Waypoint Air, book a flight"
+          >
             <Mark />
             <span className="wordmark">waypoint air</span>
           </button>
           <nav aria-label="Main">
-            <button className={`nav-link${view === 'book' ? ' is-active' : ''}`} aria-current={view === 'book' ? 'page' : undefined} onClick={() => setView('book')}>
+            <button
+              className={`nav-link${view === 'book' ? ' is-active' : ''}`}
+              aria-current={view === 'book' ? 'page' : undefined}
+              onClick={() => setView('book')}
+            >
               book
             </button>
-            <button className={`nav-link${view === 'manage' ? ' is-active' : ''}`} aria-current={view === 'manage' ? 'page' : undefined} onClick={() => setView('manage')}>
+            <button
+              className={`nav-link${view === 'manage' ? ' is-active' : ''}`}
+              aria-current={view === 'manage' ? 'page' : undefined}
+              onClick={() => setView('manage')}
+            >
               manage
             </button>
           </nav>
@@ -92,7 +113,11 @@ export function App() {
         {view === 'book' && step !== 'done' && step !== 'search' && (
           <ol className="stepper" aria-label="Booking progress">
             {STEPS.map((s, i) => (
-              <li key={s.id} className={i < stepIndex ? 'is-done' : i === stepIndex ? 'is-current' : ''} aria-current={i === stepIndex ? 'step' : undefined}>
+              <li
+                key={s.id}
+                className={i < stepIndex ? 'is-done' : i === stepIndex ? 'is-current' : ''}
+                aria-current={i === stepIndex ? 'step' : undefined}
+              >
                 {i < stepIndex ? (
                   <button className="linkish" onClick={() => go(s.id)}>
                     <span className="step-n">{String(i + 1).padStart(2, '0')}</span> {s.label}
@@ -123,7 +148,10 @@ export function App() {
             today={today}
             initial={draft?.query}
             onSearch={(query) => {
-              const types: PassengerType[] = [...Array(query.adults).fill('adult'), ...Array(query.children).fill('child')];
+              const types: PassengerType[] = [
+                ...Array(query.adults).fill('adult'),
+                ...Array(query.children).fill('child'),
+              ];
               update((s) => releaseAll(s, holder));
               setDraft({ query, passengers: blankPassengers(types) });
               go('results');
@@ -140,7 +168,12 @@ export function App() {
             onEdit={() => go('search')}
             onPick={(flight, cabin) => {
               update((s) => releaseAll(s, holder));
-              setDraft({ ...draft, flight, cabin, passengers: draft.passengers.map((p) => ({ ...p, seat: '' })) });
+              setDraft({
+                ...draft,
+                flight,
+                cabin,
+                passengers: draft.passengers.map((p) => ({ ...p, seat: '' })),
+              });
               go('passengers');
             }}
           />
@@ -201,10 +234,12 @@ export function App() {
 
       <footer className="footer">
         <p>
-          Waypoint Air is fictional. Cities are real; flights, prices and seats are simulated and no payment is taken.
+          Waypoint Air is fictional. Cities are real; flights, prices and seats are simulated and no
+          payment is taken.
         </p>
         <p className="footer-key">
-          built by <a href="https://github.com/guilyx">guilyx</a> · <a href="https://github.com/guilyx/airplane-booking">source</a>
+          built by <a href="https://github.com/guilyx">guilyx</a> ·{' '}
+          <a href="https://github.com/guilyx/airplane-booking">source</a>
         </p>
       </footer>
     </div>
