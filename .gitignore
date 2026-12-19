@@ -1,2 +1,5 @@
-*.pyc
-/.vscode
+node_modules/
+dist/
+dist-preview/
+*.log
+.DS_Store
