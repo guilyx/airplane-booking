@@ -25,7 +25,10 @@ const TOP = 70; // nose
 
 export function SeatMap({ flight, cabin, status, assigned, blockedReason, onPick, label }: Props) {
   // Only the booked cabin is drawn: seats in other cabins can't be picked, so they'd only be noise.
-  const rows = useMemo(() => seatRows(flight.aircraft).filter((r) => r.cabin === cabin), [flight.aircraft, cabin]);
+  const rows = useMemo(
+    () => seatRows(flight.aircraft).filter((r) => r.cabin === cabin),
+    [flight.aircraft, cabin],
+  );
   const width = useMemo(
     () => Math.max(...rows.map((r) => r.cells.reduce((w, c) => w + (c ? CELL : AISLE), 0))),
     [rows],
@@ -35,7 +38,8 @@ export function SeatMap({ flight, cabin, status, assigned, blockedReason, onPick
   const layout = useMemo(() => {
     let y = TOP;
     let prev: Cabin | null = null;
-    const placed: { row: (typeof rows)[number]; y: number; header: string | null; x0: number }[] = [];
+    const placed: { row: (typeof rows)[number]; y: number; header: string | null; x0: number }[] =
+      [];
     for (const row of rows) {
       let header: string | null = null;
       if (row.cabin !== prev) {
@@ -51,8 +55,14 @@ export function SeatMap({ flight, cabin, status, assigned, blockedReason, onPick
     return { placed, height: y + 40 };
   }, [rows, width]);
 
-  const selectable = useMemo(() => rows.flatMap((r) => r.cells.filter((c): c is Seat => !!c)), [rows]);
-  const firstFocus = selectable.find((s) => assigned.has(s.id)) ?? selectable.find((s) => status.get(s.id) === 'free') ?? selectable[0];
+  const selectable = useMemo(
+    () => rows.flatMap((r) => r.cells.filter((c): c is Seat => !!c)),
+    [rows],
+  );
+  const firstFocus =
+    selectable.find((s) => assigned.has(s.id)) ??
+    selectable.find((s) => status.get(s.id) === 'free') ??
+    selectable[0];
   const [focusId, setFocusId] = useState<string | undefined>(firstFocus?.id);
   const refs = useRef(new Map<string, SVGGElement>());
 
@@ -68,8 +78,11 @@ export function SeatMap({ flight, cabin, status, assigned, blockedReason, onPick
       const next = rowsInCabin[ri + dRow];
       if (next) {
         const seats = next.cells.filter((c): c is Seat => !!c);
-        target = seats.find((s) => s.letter === seat.letter) ??
-          seats.reduce((best, s) => (Math.abs(s.column - seat.column) < Math.abs(best.column - seat.column) ? s : best));
+        target =
+          seats.find((s) => s.letter === seat.letter) ??
+          seats.reduce((best, s) =>
+            Math.abs(s.column - seat.column) < Math.abs(best.column - seat.column) ? s : best,
+          );
       }
     }
     if (target) {
@@ -134,13 +147,21 @@ export function SeatMap({ flight, cabin, status, assigned, blockedReason, onPick
               )}
               {row.exit && (
                 <g className="exit" aria-hidden="true">
-                  <path d={`M${bodyLeft - 1} ${y + CELL / 2} h-8 M${bodyRight + 1} ${y + CELL / 2} h8`} />
+                  <path
+                    d={`M${bodyLeft - 1} ${y + CELL / 2} h-8 M${bodyRight + 1} ${y + CELL / 2} h8`}
+                  />
                   <text x={bodyRight + 5} y={y + CELL / 2 - 5} textAnchor="middle">
                     exit
                   </text>
                 </g>
               )}
-              <text className="map-row" x={bodyLeft - (row.exit ? 13 : 6)} y={y + CELL / 2 + 1} textAnchor="end" aria-hidden="true">
+              <text
+                className="map-row"
+                x={bodyLeft - (row.exit ? 13 : 6)}
+                y={y + CELL / 2 + 1}
+                textAnchor="end"
+                aria-hidden="true"
+              >
                 {row.row}
               </text>
               {row.cells.map((cell, i) => {
@@ -194,7 +215,12 @@ interface GlyphProps {
   register: (el: SVGGElement | null) => void;
 }
 
-function describe(seat: Seat, status: SeatStatus, tag: string | undefined, blocked: string | null): string {
+function describe(
+  seat: Seat,
+  status: SeatStatus,
+  tag: string | undefined,
+  blocked: string | null,
+): string {
   const parts = [`Seat ${seat.id}`, seat.position];
   if (seat.exit) parts.push('exit row');
   else if (seat.extraLegroom) parts.push('extra legroom');
@@ -208,9 +234,32 @@ function describe(seat: Seat, status: SeatStatus, tag: string | undefined, block
   return parts.join(', ');
 }
 
-function SeatGlyph({ seat, x, y, active, status, tag, blocked, focusable, onPick, onKey, onFocus, register }: GlyphProps) {
+function SeatGlyph({
+  seat,
+  x,
+  y,
+  active,
+  status,
+  tag,
+  blocked,
+  focusable,
+  onPick,
+  onKey,
+  onFocus,
+  register,
+}: GlyphProps) {
   const unavailable = status === 'taken' || status === 'held' || (!tag && !!blocked);
-  const state = !active ? 'other' : tag ? 'mine' : status === 'taken' ? 'taken' : status === 'held' ? 'held' : blocked ? 'blocked' : 'free';
+  const state = !active
+    ? 'other'
+    : tag
+      ? 'mine'
+      : status === 'taken'
+        ? 'taken'
+        : status === 'held'
+          ? 'held'
+          : blocked
+            ? 'blocked'
+            : 'free';
   const premium = seat.extraLegroom || seat.exit;
   if (!active) {
     return (
@@ -236,14 +285,28 @@ function SeatGlyph({ seat, x, y, active, status, tag, blocked, focusable, onPick
       <rect className="seat-hit" x={x - 3} y={y - 3} width={SEAT + 6} height={SEAT + 6} rx={7} />
       <rect className="seat-body" x={x} y={y} width={SEAT} height={SEAT} rx={5} />
       <path className="seat-back" d={`M${x + 4} ${y + SEAT - 5} h${SEAT - 8}`} />
-      {state === 'taken' && <path className="seat-x" d={`M${x + 8} ${y + 8} l8 8 M${x + 16} ${y + 8} l-8 8`} />}
+      {state === 'taken' && (
+        <path className="seat-x" d={`M${x + 8} ${y + 8} l8 8 M${x + 16} ${y + 8} l-8 8`} />
+      )}
       {tag && (
-        <text className="seat-tag" x={x + SEAT / 2} y={y + SEAT / 2 + 1} textAnchor="middle" dominantBaseline="middle">
+        <text
+          className="seat-tag"
+          x={x + SEAT / 2}
+          y={y + SEAT / 2 + 1}
+          textAnchor="middle"
+          dominantBaseline="middle"
+        >
           {tag}
         </text>
       )}
       {!tag && premium && state === 'free' && (
-        <text className="seat-plus-mark" x={x + SEAT / 2} y={y + SEAT / 2} textAnchor="middle" dominantBaseline="middle">
+        <text
+          className="seat-plus-mark"
+          x={x + SEAT / 2}
+          y={y + SEAT / 2}
+          textAnchor="middle"
+          dominantBaseline="middle"
+        >
           +
         </text>
       )}
@@ -262,11 +325,23 @@ export function SeatLegend() {
     <ul className="legend" aria-label="Seat map legend">
       {items.map(([key, text]) => (
         <li key={key}>
-          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" className={`seat seat-${key === 'plus' ? 'free seat-plus' : key}`}>
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            className={`seat seat-${key === 'plus' ? 'free seat-plus' : key}`}
+          >
             <rect className="seat-body" x="2" y="2" width="20" height="20" rx="5" />
             {key === 'taken' && <path className="seat-x" d="M8 8 l8 8 M16 8 l-8 8" />}
             {key === 'plus' && (
-              <text className="seat-plus-mark" x="12" y="12.5" textAnchor="middle" dominantBaseline="middle">
+              <text
+                className="seat-plus-mark"
+                x="12"
+                y="12.5"
+                textAnchor="middle"
+                dominantBaseline="middle"
+              >
                 +
               </text>
             )}

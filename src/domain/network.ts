@@ -18,13 +18,69 @@ export interface Airport {
  * New York, Paris, London and Tokyo are the four destinations of the original 2020 program.
  */
 export const AIRPORTS: readonly Airport[] = [
-  { code: 'DXB', city: 'Dubai', name: 'Dubai International', lat: 25.253, lon: 55.364, utcOffset: 4, charge: 38 },
-  { code: 'CDG', city: 'Paris', name: 'Charles de Gaulle', lat: 49.009, lon: 2.548, utcOffset: 1, charge: 52 },
-  { code: 'LHR', city: 'London', name: 'Heathrow', lat: 51.47, lon: -0.454, utcOffset: 0, charge: 88 },
-  { code: 'HND', city: 'Tokyo', name: 'Haneda', lat: 35.549, lon: 139.78, utcOffset: 9, charge: 41 },
-  { code: 'JFK', city: 'New York', name: 'John F. Kennedy', lat: 40.641, lon: -73.778, utcOffset: -5, charge: 64 },
-  { code: 'LIS', city: 'Lisbon', name: 'Humberto Delgado', lat: 38.774, lon: -9.134, utcOffset: 0, charge: 29 },
-  { code: 'SIN', city: 'Singapore', name: 'Changi', lat: 1.364, lon: 103.991, utcOffset: 8, charge: 35 },
+  {
+    code: 'DXB',
+    city: 'Dubai',
+    name: 'Dubai International',
+    lat: 25.253,
+    lon: 55.364,
+    utcOffset: 4,
+    charge: 38,
+  },
+  {
+    code: 'CDG',
+    city: 'Paris',
+    name: 'Charles de Gaulle',
+    lat: 49.009,
+    lon: 2.548,
+    utcOffset: 1,
+    charge: 52,
+  },
+  {
+    code: 'LHR',
+    city: 'London',
+    name: 'Heathrow',
+    lat: 51.47,
+    lon: -0.454,
+    utcOffset: 0,
+    charge: 88,
+  },
+  {
+    code: 'HND',
+    city: 'Tokyo',
+    name: 'Haneda',
+    lat: 35.549,
+    lon: 139.78,
+    utcOffset: 9,
+    charge: 41,
+  },
+  {
+    code: 'JFK',
+    city: 'New York',
+    name: 'John F. Kennedy',
+    lat: 40.641,
+    lon: -73.778,
+    utcOffset: -5,
+    charge: 64,
+  },
+  {
+    code: 'LIS',
+    city: 'Lisbon',
+    name: 'Humberto Delgado',
+    lat: 38.774,
+    lon: -9.134,
+    utcOffset: 0,
+    charge: 29,
+  },
+  {
+    code: 'SIN',
+    city: 'Singapore',
+    name: 'Changi',
+    lat: 1.364,
+    lon: 103.991,
+    utcOffset: 8,
+    charge: 35,
+  },
 ];
 
 /** Undirected routes. Dubai is the hub; a few point-to-point links fill the gaps. */
@@ -64,7 +120,8 @@ export function distanceKm(from: Airport, to: Airport): number {
   const dLat = (to.lat - from.lat) * rad;
   const dLon = (to.lon - from.lon) * rad;
   const h =
-    Math.sin(dLat / 2) ** 2 + Math.cos(from.lat * rad) * Math.cos(to.lat * rad) * Math.sin(dLon / 2) ** 2;
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(from.lat * rad) * Math.cos(to.lat * rad) * Math.sin(dLon / 2) ** 2;
   return Math.round(2 * 6371 * Math.asin(Math.sqrt(h)));
 }
 
@@ -94,7 +151,7 @@ export function aircraftFor(km: number): AircraftType {
 
 /** Block time: cruise at ~820 km/h plus 35 minutes of taxi, climb and approach, rounded to 5 min. */
 export function blockMinutes(km: number): number {
-  return Math.round((km / 820) * 60 / 5) * 5 + 35;
+  return Math.round(((km / 820) * 60) / 5) * 5 + 35;
 }
 
 function flightsPerDay(km: number): number {
@@ -112,7 +169,9 @@ export function schedule(from: string, to: string, date: string): Flight[] {
   const duration = blockMinutes(km);
   const count = flightsPerDay(km);
   // Flight numbers are unique per route and direction, stable across days: WP + 3 digits.
-  const routeIndex = ROUTE_PAIRS.findIndex(([x, y]) => (x === from && y === to) || (x === to && y === from));
+  const routeIndex = ROUTE_PAIRS.findIndex(
+    ([x, y]) => (x === from && y === to) || (x === to && y === from),
+  );
   const outbound = ROUTE_PAIRS[routeIndex]![0] === from;
   const base = 100 + routeIndex * 10;
   const flights: Flight[] = [];

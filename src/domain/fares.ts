@@ -25,7 +25,9 @@ export function seatFee(seat: Seat): number {
 
 /** Whole days from `today` to the departure date (both YYYY-MM-DD). */
 export function daysBetween(today: string, date: string): number {
-  return Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
+  return Math.round(
+    (Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000,
+  );
 }
 
 /** Booking late costs more. */
@@ -45,7 +47,10 @@ export function demandMultiplier(loadFactor: number): number {
 /** One adult's fare for a cabin, whole euros. */
 export function adultFare(flight: Flight, cabin: Cabin, loadFactor: number, today: string): number {
   const { fixed, perKm } = BASE[cabin];
-  const raw = (fixed + perKm * flight.distanceKm) * demandMultiplier(loadFactor) * advanceMultiplier(daysBetween(today, flight.date));
+  const raw =
+    (fixed + perKm * flight.distanceKm) *
+    demandMultiplier(loadFactor) *
+    advanceMultiplier(daysBetween(today, flight.date));
   return Math.round(raw);
 }
 
@@ -81,9 +86,14 @@ export function priceBooking(
   const seats = seatLines.reduce((sum, s) => sum + seatFee(s), 0);
   const lines: PriceLine[] = [];
   if (adults) lines.push({ label: `${adults} × adult fare`, amount: adults * adultFareAmount });
-  if (children) lines.push({ label: `${children} × child fare (−25%)`, amount: children * childFare });
+  if (children)
+    lines.push({ label: `${children} × child fare (−25%)`, amount: children * childFare });
   lines.push({ label: `Taxes and airport charges`, amount: taxes });
-  for (const s of seatLines) lines.push({ label: `Seat ${s.id} · ${s.exit ? 'exit row' : 'extra legroom'}`, amount: seatFee(s) });
+  for (const s of seatLines)
+    lines.push({
+      label: `Seat ${s.id} · ${s.exit ? 'exit row' : 'extra legroom'}`,
+      amount: seatFee(s),
+    });
   return { fare, taxes, seats, total: fare + taxes + seats, lines };
 }
 

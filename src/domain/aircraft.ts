@@ -30,16 +30,51 @@ export const AIRCRAFT: Record<AircraftType, AircraftLayout> = {
   narrowbody: {
     name: 'Narrowbody · 172 seats',
     sections: [
-      { cabin: 'business', firstRow: 1, lastRow: 4, layout: 'AC|DF', exitRows: [], extraLegroomRows: [] },
-      { cabin: 'economy', firstRow: 7, lastRow: 32, layout: 'ABC|DEF', exitRows: [12, 13], extraLegroomRows: [7, 12, 13] },
+      {
+        cabin: 'business',
+        firstRow: 1,
+        lastRow: 4,
+        layout: 'AC|DF',
+        exitRows: [],
+        extraLegroomRows: [],
+      },
+      {
+        cabin: 'economy',
+        firstRow: 7,
+        lastRow: 32,
+        layout: 'ABC|DEF',
+        exitRows: [12, 13],
+        extraLegroomRows: [7, 12, 13],
+      },
     ],
   },
   widebody: {
     name: 'Widebody · 331 seats',
     sections: [
-      { cabin: 'business', firstRow: 1, lastRow: 7, layout: 'A|DG|K', exitRows: [], extraLegroomRows: [] },
-      { cabin: 'premium', firstRow: 11, lastRow: 16, layout: 'AC|DEG|HK', exitRows: [], extraLegroomRows: [11] },
-      { cabin: 'economy', firstRow: 21, lastRow: 49, layout: 'ABC|DEF|HJK', exitRows: [21, 35], extraLegroomRows: [21, 35] },
+      {
+        cabin: 'business',
+        firstRow: 1,
+        lastRow: 7,
+        layout: 'A|DG|K',
+        exitRows: [],
+        extraLegroomRows: [],
+      },
+      {
+        cabin: 'premium',
+        firstRow: 11,
+        lastRow: 16,
+        layout: 'AC|DEG|HK',
+        exitRows: [],
+        extraLegroomRows: [11],
+      },
+      {
+        cabin: 'economy',
+        firstRow: 21,
+        lastRow: 49,
+        layout: 'ABC|DEF|HJK',
+        exitRows: [21, 35],
+        extraLegroomRows: [21, 35],
+      },
     ],
   },
 };
@@ -66,10 +101,14 @@ export interface SeatRow {
 
 function positionOf(groups: string[], groupIndex: number, indexInGroup: number): SeatPosition {
   const group = groups[groupIndex]!;
-  const outer = groupIndex === 0 ? indexInGroup === 0 : groupIndex === groups.length - 1 && indexInGroup === group.length - 1;
+  const outer =
+    groupIndex === 0
+      ? indexInGroup === 0
+      : groupIndex === groups.length - 1 && indexInGroup === group.length - 1;
   if (outer) return 'window';
   const touchesAisle =
-    (indexInGroup === 0 && groupIndex > 0) || (indexInGroup === group.length - 1 && groupIndex < groups.length - 1);
+    (indexInGroup === 0 && groupIndex > 0) ||
+    (indexInGroup === group.length - 1 && groupIndex < groups.length - 1);
   return touchesAisle ? 'aisle' : 'middle';
 }
 

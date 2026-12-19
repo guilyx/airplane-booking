@@ -57,11 +57,16 @@ export function Search({ headingRef, today, initial, onSearch }: Props) {
         Where to next?
       </h1>
       <p className="lede">
-        Search a route, pick your seat on the actual seat map, and get a boarding pass. Prices move with how full the
-        cabin is and how soon you fly.
+        Search a route, pick your seat on the actual seat map, and get a boarding pass. Prices move
+        with how full the cabin is and how soon you fly.
       </p>
 
-      <form className="card search" onSubmit={submit} noValidate aria-describedby={error ? ids.err : undefined}>
+      <form
+        className="card search"
+        onSubmit={submit}
+        noValidate
+        aria-describedby={error ? ids.err : undefined}
+      >
         <div className="search-route">
           <div className="field">
             <label htmlFor={ids.from}>From</label>
@@ -73,8 +78,21 @@ export function Search({ headingRef, today, initial, onSearch }: Props) {
               ))}
             </select>
           </div>
-          <button type="button" className="icon-btn swap" onClick={swap} aria-label="Swap origin and destination">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+          <button
+            type="button"
+            className="icon-btn swap"
+            onClick={swap}
+            aria-label="Swap origin and destination"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              aria-hidden="true"
+            >
               <path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" />
             </svg>
           </button>
@@ -93,7 +111,15 @@ export function Search({ headingRef, today, initial, onSearch }: Props) {
         <div className="search-meta">
           <div className="field">
             <label htmlFor={ids.date}>Departure</label>
-            <input id={ids.date} type="date" value={date} min={today} max={lastDate} onChange={(e) => setDate(e.target.value)} required />
+            <input
+              id={ids.date}
+              type="date"
+              value={date}
+              min={today}
+              max={lastDate}
+              onChange={(e) => setDate(e.target.value)}
+              required
+            />
           </div>
           <Counter
             label="Adults"
@@ -119,7 +145,9 @@ export function Search({ headingRef, today, initial, onSearch }: Props) {
           </p>
         )}
         <div className="search-foot">
-          <p className="muted small">Up to {MAX_PASSENGERS} passengers per booking. Infants can’t be booked online yet.</p>
+          <p className="muted small">
+            Up to {MAX_PASSENGERS} passengers per booking. Infants can’t be booked online yet.
+          </p>
           <button className="btn btn-primary" type="submit">
             Search flights
           </button>
@@ -153,13 +181,29 @@ function Counter({
         {label} <span className="faint">{hint}</span>
       </span>
       <div className="counter-row">
-        <button type="button" className="icon-btn" onClick={() => onChange(value - 1)} disabled={value <= min} aria-label={`Fewer ${label.toLowerCase()}`}>
+        <button
+          type="button"
+          className="icon-btn"
+          onClick={() => onChange(value - 1)}
+          disabled={value <= min}
+          aria-label={`Fewer ${label.toLowerCase()}`}
+        >
           −
         </button>
-        <output className="tabular" aria-live="polite" aria-label={`${value} ${label.toLowerCase()}`}>
+        <output
+          className="tabular"
+          aria-live="polite"
+          aria-label={`${value} ${label.toLowerCase()}`}
+        >
           {value}
         </output>
-        <button type="button" className="icon-btn" onClick={() => onChange(value + 1)} disabled={value >= max} aria-label={`More ${label.toLowerCase()}`}>
+        <button
+          type="button"
+          className="icon-btn"
+          onClick={() => onChange(value + 1)}
+          disabled={value >= max}
+          aria-label={`More ${label.toLowerCase()}`}
+        >
           +
         </button>
       </div>
@@ -169,8 +213,13 @@ function Counter({
 
 /** The network, drawn as plain lines on an equirectangular projection. Decorative. */
 function RouteMap() {
-  const project = (lat: number, lon: number) => [((lon + 90) / 250) * 600, ((62 - lat) / 70) * 200] as const;
-  const pairs = AIRPORTS.flatMap((a) => destinationsFrom(a.code).filter((d) => d.code > a.code).map((d) => [a, d] as const));
+  const project = (lat: number, lon: number) =>
+    [((lon + 90) / 250) * 600, ((62 - lat) / 70) * 200] as const;
+  const pairs = AIRPORTS.flatMap((a) =>
+    destinationsFrom(a.code)
+      .filter((d) => d.code > a.code)
+      .map((d) => [a, d] as const),
+  );
   return (
     <figure className="netmap" aria-hidden="true">
       <svg viewBox="0 0 600 200">

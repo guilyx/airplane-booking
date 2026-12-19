@@ -20,13 +20,19 @@ export function Done({ headingRef, booking, persistent, onManage, onAgain }: Pro
   return (
     <section aria-labelledby="done-title">
       <div className="confirm-head">
-        <p className="key">booked · {booking.passengers.length} {booking.passengers.length === 1 ? 'passenger' : 'passengers'}</p>
+        <p className="key">
+          booked · {booking.passengers.length}{' '}
+          {booking.passengers.length === 1 ? 'passenger' : 'passengers'}
+        </p>
         <h1 id="done-title" ref={headingRef} tabIndex={-1} className="display">
           You’re going to {airport(booking.flight.to).city}.
         </h1>
         <div className="pnr-row">
           <span className="muted">Booking reference</span>
-          <span className="pnr mono" aria-label={`Booking reference ${booking.pnr.split('').join(' ')}`}>
+          <span
+            className="pnr mono"
+            aria-label={`Booking reference ${booking.pnr.split('').join(' ')}`}
+          >
             {booking.pnr}
           </span>
           <button
@@ -71,13 +77,24 @@ export function Done({ headingRef, booking, persistent, onManage, onAgain }: Pro
   );
 }
 
-export function BoardingPass({ booking, passenger, muted = false }: { booking: Booking; passenger: Passenger; muted?: boolean }) {
+export function BoardingPass({
+  booking,
+  passenger,
+  muted = false,
+}: {
+  booking: Booking;
+  passenger: Passenger;
+  muted?: boolean;
+}) {
   const f = booking.flight;
   const info = boardingInfo(booking, passenger.seat);
   const a = airport(f.from);
   const b = airport(f.to);
   return (
-    <article className={`pass${muted ? ' is-void' : ''}`} aria-label={`Boarding pass for ${passenger.firstName} ${passenger.lastName}`}>
+    <article
+      className={`pass${muted ? ' is-void' : ''}`}
+      aria-label={`Boarding pass for ${passenger.firstName} ${passenger.lastName}`}
+    >
       <div className="pass-main">
         <header className="pass-head">
           <span className="pass-brand">

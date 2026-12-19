@@ -40,18 +40,34 @@ export function Passengers({ headingRef, draft, today, onBack, onDone }: Props) 
     list.forEach((p, i) => {
       const key = normalisePassport(p.passport);
       if (!key) return;
-      if (seen.has(key)) all[i] = { ...all[i], passport: `Same passport as passenger ${seen.get(key)! + 1}.` };
+      if (seen.has(key))
+        all[i] = { ...all[i], passport: `Same passport as passenger ${seen.get(key)! + 1}.` };
       else seen.set(key, i);
     });
     setErrors(all);
-    setTouched(new Set(list.flatMap((_, i) => ['firstName', 'lastName', 'birthDate', 'passport'].map((f) => `${i}.${f}`))));
+    setTouched(
+      new Set(
+        list.flatMap((_, i) =>
+          ['firstName', 'lastName', 'birthDate', 'passport'].map((f) => `${i}.${f}`),
+        ),
+      ),
+    );
     const firstBad = all.findIndex((e) => Object.keys(e).length > 0);
     if (firstBad >= 0) {
       const field = Object.keys(all[firstBad]!)[0];
-      formRef.current?.querySelector<HTMLInputElement>(`[data-field="${firstBad}.${field}"]`)?.focus();
+      formRef.current
+        ?.querySelector<HTMLInputElement>(`[data-field="${firstBad}.${field}"]`)
+        ?.focus();
       return;
     }
-    onDone(list.map((p) => ({ ...p, passport: normalisePassport(p.passport), firstName: p.firstName.trim(), lastName: p.lastName.trim() })));
+    onDone(
+      list.map((p) => ({
+        ...p,
+        passport: normalisePassport(p.passport),
+        firstName: p.firstName.trim(),
+        lastName: p.lastName.trim(),
+      })),
+    );
   }
 
   return (
@@ -59,14 +75,18 @@ export function Passengers({ headingRef, draft, today, onBack, onDone }: Props) 
       <div className="section-head">
         <div>
           <p className="key">
-            {flight.number} · {longDate(flight.date)} · {clock(flight.departs)} · {CABIN_LABEL[draft.cabin!].toLowerCase()}
+            {flight.number} · {longDate(flight.date)} · {clock(flight.departs)} ·{' '}
+            {CABIN_LABEL[draft.cabin!].toLowerCase()}
           </p>
           <h1 id="pax-title" ref={headingRef} tabIndex={-1} className="display h2">
             Who’s flying?
           </h1>
         </div>
       </div>
-      <p className="muted">Names exactly as on the passport. We only use these details for this demo booking, on this device.</p>
+      <p className="muted">
+        Names exactly as on the passport. We only use these details for this demo booking, on this
+        device.
+      </p>
 
       <form ref={formRef} onSubmit={submit} noValidate>
         {list.map((p, i) => (
@@ -76,9 +96,37 @@ export function Passengers({ headingRef, draft, today, onBack, onDone }: Props) 
               <span className="pax-type">{p.type === 'adult' ? 'Adult' : 'Child (2–11)'}</span>
             </legend>
             <div className="grid-2">
-              <Field i={i} field="firstName" label="First name" autoComplete="given-name" value={p.firstName} error={touched.has(`${i}.firstName`) ? errors[i]?.firstName : undefined} onChange={set} onBlur={blur} />
-              <Field i={i} field="lastName" label="Last name" autoComplete="family-name" value={p.lastName} error={touched.has(`${i}.lastName`) ? errors[i]?.lastName : undefined} onChange={set} onBlur={blur} />
-              <Field i={i} field="birthDate" label="Date of birth" type="date" max={today} value={p.birthDate} error={touched.has(`${i}.birthDate`) ? errors[i]?.birthDate : undefined} onChange={set} onBlur={blur} />
+              <Field
+                i={i}
+                field="firstName"
+                label="First name"
+                autoComplete="given-name"
+                value={p.firstName}
+                error={touched.has(`${i}.firstName`) ? errors[i]?.firstName : undefined}
+                onChange={set}
+                onBlur={blur}
+              />
+              <Field
+                i={i}
+                field="lastName"
+                label="Last name"
+                autoComplete="family-name"
+                value={p.lastName}
+                error={touched.has(`${i}.lastName`) ? errors[i]?.lastName : undefined}
+                onChange={set}
+                onBlur={blur}
+              />
+              <Field
+                i={i}
+                field="birthDate"
+                label="Date of birth"
+                type="date"
+                max={today}
+                value={p.birthDate}
+                error={touched.has(`${i}.birthDate`) ? errors[i]?.birthDate : undefined}
+                onChange={set}
+                onBlur={blur}
+              />
               <Field
                 i={i}
                 field="passport"
@@ -153,7 +201,9 @@ function Field({
         autoCapitalize={autoCapitalize}
         spellCheck={false}
         aria-invalid={!!error}
-        aria-describedby={[hint ? hintId : '', error ? errId : ''].filter(Boolean).join(' ') || undefined}
+        aria-describedby={
+          [hint ? hintId : '', error ? errId : ''].filter(Boolean).join(' ') || undefined
+        }
         onChange={(e) => onChange(i, field, e.target.value)}
         onBlur={() => onBlur(i, field)}
       />

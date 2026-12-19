@@ -89,7 +89,9 @@ export function seatStatus(
   const booked = bookedSeats(state, flight.id, viewer.pnr);
   const own = new Set(
     viewer.pnr
-      ? state.bookings.find((b) => b.pnr === viewer.pnr && b.status === 'confirmed')?.passengers.map((p) => p.seat) ?? []
+      ? (state.bookings
+          .find((b) => b.pnr === viewer.pnr && b.status === 'confirmed')
+          ?.passengers.map((p) => p.seat) ?? [])
       : [],
   );
   const holds = activeHolds(state, flight.id, now);
@@ -106,7 +108,13 @@ export function seatStatus(
 }
 
 /** Seats still sellable in a cabin. Holds by `holder` count as available to them. */
-export function availableCount(state: State, flight: Flight, cabin: Cabin, now: number, holder?: string): number {
+export function availableCount(
+  state: State,
+  flight: Flight,
+  cabin: Cabin,
+  now: number,
+  holder?: string,
+): number {
   const status = seatStatus(state, flight, now, { holder });
   return allSeats(flight.aircraft).filter(
     (s) => s.cabin === cabin && (status.get(s.id) === 'free' || status.get(s.id) === 'mine'),
@@ -126,7 +134,13 @@ export interface CabinOffer {
   bookable: boolean;
 }
 
-export function offers(state: State, flight: Flight, party: number, now: number, today: string): CabinOffer[] {
+export function offers(
+  state: State,
+  flight: Flight,
+  party: number,
+  now: number,
+  today: string,
+): CabinOffer[] {
   const cabins = [...new Set(allSeats(flight.aircraft).map((s) => s.cabin))];
   return cabins.map((cabin) => {
     const seatsLeft = availableCount(state, flight, cabin, now);
@@ -142,21 +156,32 @@ export function offers(state: State, flight: Flight, party: number, now: number,
 /* ───────────────────────── holds ───────────────────────── */
 
 /** Hold one seat for `holder`. Expired holds are dropped along the way. */
-export function holdSeat(state: State, flight: Flight, seatId: string, holder: string, now: number): Result<Hold> {
+export function holdSeat(
+  state: State,
+  flight: Flight,
+  seatId: string,
+  holder: string,
+  now: number,
+): Result<Hold> {
   const seat = findSeat(flight.aircraft, seatId);
   if (!seat) return fail(`Seat ${seatId} doesn't exist on this aircraft.`);
   const status = seatStatus(state, flight, now, { holder }).get(seatId);
   if (status === 'taken') return fail(`Seat ${seatId} is already taken.`);
-  if (status === 'held') return fail(`Someone else is holding seat ${seatId} right now. Try another one.`);
+  if (status === 'held')
+    return fail(`Someone else is holding seat ${seatId} right now. Try another one.`);
   const hold: Hold = { flightId: flight.id, seat: seatId, holder, expiresAt: now + HOLD_MS };
-  const holds = state.holds.filter((h) => h.expiresAt > now && !(h.flightId === flight.id && h.seat === seatId));
+  const holds = state.holds.filter(
+    (h) => h.expiresAt > now && !(h.flightId === flight.id && h.seat === seatId),
+  );
   return { ok: true, value: hold, state: { ...state, holds: [...holds, hold] } };
 }
 
 export function releaseSeat(state: State, flightId: string, seatId: string, holder: string): State {
   return {
     ...state,
-    holds: state.holds.filter((h) => !(h.flightId === flightId && h.seat === seatId && h.holder === holder)),
+    holds: state.holds.filter(
+      (h) => !(h.flightId === flightId && h.seat === seatId && h.holder === holder),
+    ),
   };
 }
 
@@ -189,18 +214,27 @@ function isRealDate(date: string): boolean {
 export type PassengerDraft = Omit<Passenger, 'id' | 'seat'>;
 
 /** Field errors for one passenger, keyed by field. Empty object means valid. */
-export function validatePassenger(p: PassengerDraft, travelDate: string, today: string): Partial<Record<keyof PassengerDraft, string>> {
+export function validatePassenger(
+  p: PassengerDraft,
+  travelDate: string,
+  today: string,
+): Partial<Record<keyof PassengerDraft, string>> {
   const errors: Partial<Record<keyof PassengerDraft, string>> = {};
-  if (!NAME.test(p.firstName.trim())) errors.firstName = 'Use letters, spaces, hyphens or apostrophes (max 40).';
-  if (!NAME.test(p.lastName.trim())) errors.lastName = 'Use letters, spaces, hyphens or apostrophes (max 40).';
-  if (!PASSPORT.test(normalisePassport(p.passport))) errors.passport = '6–9 letters or digits, as printed on the passport.';
+  if (!NAME.test(p.firstName.trim()))
+    errors.firstName = 'Use letters, spaces, hyphens or apostrophes (max 40).';
+  if (!NAME.test(p.lastName.trim()))
+    errors.lastName = 'Use letters, spaces, hyphens or apostrophes (max 40).';
+  if (!PASSPORT.test(normalisePassport(p.passport)))
+    errors.passport = '6–9 letters or digits, as printed on the passport.';
   if (!isRealDate(p.birthDate) || p.birthDate > today) {
     errors.birthDate = 'Enter a real date in the past.';
   } else {
     const age = ageOn(p.birthDate, travelDate);
     if (age < 2) errors.birthDate = 'Infants under 2 can’t be booked online yet.';
-    else if (p.type === 'child' && age >= 12) errors.birthDate = 'Children are 2–11 on the day of travel. Book as an adult.';
-    else if (p.type === 'adult' && age < 12) errors.birthDate = 'Adults are 12 or over on the day of travel. Book as a child.';
+    else if (p.type === 'child' && age >= 12)
+      errors.birthDate = 'Children are 2–11 on the day of travel. Book as an adult.';
+    else if (p.type === 'adult' && age < 12)
+      errors.birthDate = 'Adults are 12 or over on the day of travel. Book as a child.';
   }
   return errors;
 }
@@ -208,7 +242,12 @@ export function validatePassenger(p: PassengerDraft, travelDate: string, today: 
 /* ───────────────────────── seat rules ───────────────────────── */
 
 /** Why `passenger` can't sit in `seat`, or null when they can. */
-export function seatRuleError(seat: Seat, cabin: Cabin, birthDate: string, travelDate: string): string | null {
+export function seatRuleError(
+  seat: Seat,
+  cabin: Cabin,
+  birthDate: string,
+  travelDate: string,
+): string | null {
   if (seat.cabin !== cabin) return `Seat ${seat.id} is in another cabin.`;
   if (seat.exit && isRealDate(birthDate) && ageOn(birthDate, travelDate) < EXIT_ROW_MIN_AGE)
     return `Exit-row seats need a passenger aged ${EXIT_ROW_MIN_AGE} or over.`;
@@ -246,13 +285,16 @@ export interface BookingRequest {
 export function createBooking(state: State, req: BookingRequest): Result<Booking> {
   const { flight, cabin, passengers, holder, now, today } = req;
   if (passengers.length === 0) return fail('Add at least one passenger.');
-  if (passengers.length > MAX_PASSENGERS) return fail(`Book at most ${MAX_PASSENGERS} passengers at a time.`);
+  if (passengers.length > MAX_PASSENGERS)
+    return fail(`Book at most ${MAX_PASSENGERS} passengers at a time.`);
   if (flight.date < today) return fail('This flight has already left.');
-  if (!passengers.some((p) => p.type === 'adult')) return fail('Children need at least one adult on the same booking.');
+  if (!passengers.some((p) => p.type === 'adult'))
+    return fail('Children need at least one adult on the same booking.');
 
   // Overbooking guard: the cabin must hold the whole party.
   const left = availableCount(state, flight, cabin, now, holder);
-  if (left < passengers.length) return fail(`Only ${left} seat${left === 1 ? '' : 's'} left in this cabin.`);
+  if (left < passengers.length)
+    return fail(`Only ${left} seat${left === 1 ? '' : 's'} left in this cabin.`);
 
   const status = seatStatus(state, flight, now, { holder });
   const seen = new Set<string>();
@@ -272,17 +314,20 @@ export function createBooking(state: State, req: BookingRequest): Result<Booking
     if (first) return fail(`${who}: ${first}`);
     const passport = normalisePassport(p.passport);
     if (passports.has(passport)) return fail(`${who}: two passengers share passport ${passport}.`);
-    if (passportsOnFlight.has(passport)) return fail(`${who}: passport ${passport} is already booked on this flight.`);
+    if (passportsOnFlight.has(passport))
+      return fail(`${who}: passport ${passport} is already booked on this flight.`);
     passports.add(passport);
 
     const seat = findSeat(flight.aircraft, p.seat);
     if (!seat) return fail(`${who}: pick a seat.`);
-    if (seen.has(seat.id)) return fail(`${who}: seat ${seat.id} is already assigned to someone in this booking.`);
+    if (seen.has(seat.id))
+      return fail(`${who}: seat ${seat.id} is already assigned to someone in this booking.`);
     seen.add(seat.id);
     const rule = seatRuleError(seat, cabin, p.birthDate, flight.date);
     if (rule) return fail(`${who}: ${rule}`);
     const s = status.get(seat.id);
-    if (s === 'taken' || s === 'held') return fail(`${who}: seat ${seat.id} was just taken. Pick another.`);
+    if (s === 'taken' || s === 'held')
+      return fail(`${who}: seat ${seat.id} was just taken. Pick another.`);
     seats.push(seat);
   }
 
@@ -331,14 +376,22 @@ export function findBooking(state: State, pnr: string, lastName: string): Bookin
   const ref = pnr.trim().toUpperCase();
   const name = fold(lastName);
   if (!ref || !name) return undefined;
-  return state.bookings.find((b) => b.pnr === ref && b.passengers.some((p) => fold(p.lastName) === name));
+  return state.bookings.find(
+    (b) => b.pnr === ref && b.passengers.some((p) => fold(p.lastName) === name),
+  );
 }
 
 function replaceBooking(state: State, booking: Booking): State {
   return { ...state, bookings: state.bookings.map((b) => (b.pnr === booking.pnr ? booking : b)) };
 }
 
-export function changeSeat(state: State, pnr: string, passengerId: string, seatId: string, now: number): Result<Booking> {
+export function changeSeat(
+  state: State,
+  pnr: string,
+  passengerId: string,
+  seatId: string,
+  now: number,
+): Result<Booking> {
   const booking = state.bookings.find((b) => b.pnr === pnr);
   if (!booking) return fail('Booking not found.');
   if (booking.status !== 'confirmed') return fail('This booking is cancelled.');
@@ -349,11 +402,14 @@ export function changeSeat(state: State, pnr: string, passengerId: string, seatI
   if (!seat) return fail(`Seat ${seatId} doesn't exist on this aircraft.`);
   const rule = seatRuleError(seat, booking.cabin, passenger.birthDate, booking.flight.date);
   if (rule) return fail(rule);
-  if (booking.passengers.some((p) => p.seat === seatId)) return fail(`Seat ${seatId} is already on this booking.`);
+  if (booking.passengers.some((p) => p.seat === seatId))
+    return fail(`Seat ${seatId} is already on this booking.`);
   const status = seatStatus(state, booking.flight, now, { pnr }).get(seatId);
   if (status === 'taken' || status === 'held') return fail(`Seat ${seatId} is taken.`);
 
-  const passengers = booking.passengers.map((p) => (p.id === passengerId ? { ...p, seat: seatId } : p));
+  const passengers = booking.passengers.map((p) =>
+    p.id === passengerId ? { ...p, seat: seatId } : p,
+  );
   // Re-price seats only: the fare was fixed at booking time.
   const price = priceBooking(
     booking.flight,
@@ -369,7 +425,12 @@ export function cancelBooking(state: State, pnr: string, now: number): Result<Bo
   const booking = state.bookings.find((b) => b.pnr === pnr);
   if (!booking) return fail('Booking not found.');
   if (booking.status === 'cancelled') return fail('This booking is already cancelled.');
-  const updated: Booking = { ...booking, status: 'cancelled', cancelledAt: now, refund: refundFor(booking.cabin, booking.price) };
+  const updated: Booking = {
+    ...booking,
+    status: 'cancelled',
+    cancelledAt: now,
+    refund: refundFor(booking.cabin, booking.price),
+  };
   return { ok: true, value: updated, state: replaceBooking(state, updated) };
 }
 

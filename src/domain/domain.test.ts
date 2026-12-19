@@ -30,7 +30,15 @@ import {
   seatFee,
   taxesPerPassenger,
 } from './fares';
-import { airport, blockMinutes, destinationsFrom, distanceKm, flightById, isRoute, schedule } from './network';
+import {
+  airport,
+  blockMinutes,
+  destinationsFrom,
+  distanceKm,
+  flightById,
+  isRoute,
+  schedule,
+} from './network';
 import { clock, duration, addDays } from './format';
 import { LocalStore, MemoryStore } from './store';
 import { seeded } from './rng';
@@ -47,7 +55,9 @@ function flight(from = 'LHR', to = 'JFK', date = DATE) {
 
 function freeSeats(state: State, f = flight(), cabin = 'economy' as const) {
   const status = seatStatus(state, f, NOW);
-  return allSeats(f.aircraft).filter((s) => s.cabin === cabin && status.get(s.id) === 'free' && !s.exit && !s.extraLegroom);
+  return allSeats(f.aircraft).filter(
+    (s) => s.cabin === cabin && status.get(s.id) === 'free' && !s.exit && !s.extraLegroom,
+  );
 }
 
 const adult = (over: Partial<BookingRequest['passengers'][number]> = {}) => ({
@@ -90,10 +100,11 @@ describe('network', () => {
     expect(schedule('DXB', 'CDG', DATE)).toEqual(schedule('DXB', 'CDG', DATE));
     const numbers = new Set<string>();
     for (const a of ['DXB', 'CDG', 'LHR', 'HND', 'JFK', 'LIS', 'SIN'])
-      for (const d of destinationsFrom(a)) for (const f of schedule(a, d.code, DATE)) numbers.add(f.number);
-    const total = ['DXB', 'CDG', 'LHR', 'HND', 'JFK', 'LIS', 'SIN']
-      .flatMap((a) => destinationsFrom(a).flatMap((d) => schedule(a, d.code, DATE)))
-      .length;
+      for (const d of destinationsFrom(a))
+        for (const f of schedule(a, d.code, DATE)) numbers.add(f.number);
+    const total = ['DXB', 'CDG', 'LHR', 'HND', 'JFK', 'LIS', 'SIN'].flatMap((a) =>
+      destinationsFrom(a).flatMap((d) => schedule(a, d.code, DATE)),
+    ).length;
     expect(numbers.size).toBe(total);
   });
 
@@ -204,19 +215,34 @@ describe('fares', () => {
 
 describe('validation', () => {
   it('accepts a normal adult and accented names', () => {
-    expect(validatePassenger({ ...adult(), firstName: 'Zoë', lastName: "O'Brien-Núñez" }, DATE, TODAY)).toEqual({});
+    expect(
+      validatePassenger({ ...adult(), firstName: 'Zoë', lastName: "O'Brien-Núñez" }, DATE, TODAY),
+    ).toEqual({});
   });
 
   it('rejects bad names, passports and dates', () => {
-    const e = validatePassenger({ ...adult(), firstName: '', lastName: 'R2D2', passport: 'ab', birthDate: '1990-02-30' }, DATE, TODAY);
+    const e = validatePassenger(
+      { ...adult(), firstName: '', lastName: 'R2D2', passport: 'ab', birthDate: '1990-02-30' },
+      DATE,
+      TODAY,
+    );
     expect(Object.keys(e).sort()).toEqual(['birthDate', 'firstName', 'lastName', 'passport']);
   });
 
   it('checks age against the passenger type on the day of travel', () => {
-    expect(validatePassenger({ ...adult(), birthDate: '2018-01-01' }, DATE, TODAY).birthDate).toMatch(/child/);
-    expect(validatePassenger({ ...adult(), type: 'child', birthDate: '2018-01-01' }, DATE, TODAY)).toEqual({});
-    expect(validatePassenger({ ...adult(), type: 'child', birthDate: '2026-01-01' }, DATE, TODAY).birthDate).toMatch(/Infants/);
-    expect(validatePassenger({ ...adult(), birthDate: '2030-01-01' }, DATE, TODAY).birthDate).toBeTruthy();
+    expect(
+      validatePassenger({ ...adult(), birthDate: '2018-01-01' }, DATE, TODAY).birthDate,
+    ).toMatch(/child/);
+    expect(
+      validatePassenger({ ...adult(), type: 'child', birthDate: '2018-01-01' }, DATE, TODAY),
+    ).toEqual({});
+    expect(
+      validatePassenger({ ...adult(), type: 'child', birthDate: '2026-01-01' }, DATE, TODAY)
+        .birthDate,
+    ).toMatch(/Infants/);
+    expect(
+      validatePassenger({ ...adult(), birthDate: '2030-01-01' }, DATE, TODAY).birthDate,
+    ).toBeTruthy();
     expect(ageOn('2000-01-21', '2027-01-20')).toBe(26);
     expect(ageOn('2000-01-20', '2027-01-20')).toBe(27);
   });
@@ -258,7 +284,9 @@ describe('booking', () => {
 
   it('refuses a seat taken by another booking or pre-sold', () => {
     const f = flight();
-    const presold = [...presoldSeats(f.id, f.aircraft)].find((id) => findSeat(f.aircraft, id)!.cabin === 'economy')!;
+    const presold = [...presoldSeats(f.id, f.aircraft)].find(
+      (id) => findSeat(f.aircraft, id)!.cabin === 'economy',
+    )!;
     const r1 = book(EMPTY_STATE, [adult({ seat: presold })]);
     expect(r1.ok).toBe(false);
 
@@ -271,7 +299,9 @@ describe('booking', () => {
 
   it('refuses duplicate seats and passports within a booking', () => {
     const [a, b] = freeSeats(EMPTY_STATE);
-    expect(book(EMPTY_STATE, [adult({ seat: a!.id }), adult({ seat: a!.id, passport: 'Z1111111' })]).ok).toBe(false);
+    expect(
+      book(EMPTY_STATE, [adult({ seat: a!.id }), adult({ seat: a!.id, passport: 'Z1111111' })]).ok,
+    ).toBe(false);
     const dup = book(EMPTY_STATE, [adult({ seat: a!.id }), adult({ seat: b!.id })]);
     expect(dup.ok).toBe(false);
     if (!dup.ok) expect(dup.error).toMatch(/passport/);
@@ -289,11 +319,16 @@ describe('booking', () => {
   it('needs an adult, and keeps children out of exit rows', () => {
     const f = flight();
     const seat = freeSeats(EMPTY_STATE)[0]!.id;
-    const kid = { ...adult({ seat, type: 'child', birthDate: '2018-03-03', passport: 'C1234567' }) };
+    const kid = {
+      ...adult({ seat, type: 'child', birthDate: '2018-03-03', passport: 'C1234567' }),
+    };
     expect(book(EMPTY_STATE, [kid]).ok).toBe(false);
     const status = seatStatus(EMPTY_STATE, f, NOW);
     const exit = allSeats(f.aircraft).find((s) => s.exit && status.get(s.id) === 'free')!;
-    const res = book(EMPTY_STATE, [adult({ seat: freeSeats(EMPTY_STATE)[1]!.id }), { ...kid, seat: exit.id }]);
+    const res = book(EMPTY_STATE, [
+      adult({ seat: freeSeats(EMPTY_STATE)[1]!.id }),
+      { ...kid, seat: exit.id },
+    ]);
     expect(res.ok).toBe(false);
     if (!res.ok) expect(res.error).toMatch(/Exit-row/);
   });
@@ -304,14 +339,25 @@ describe('booking', () => {
     const left = availableCount(EMPTY_STATE, f, 'business', NOW);
     const offer = offers(EMPTY_STATE, f, left + 1, NOW, TODAY).find((o) => o.cabin === 'business')!;
     expect(offer.bookable).toBe(false);
-    expect(offers(EMPTY_STATE, f, left, NOW, TODAY).find((o) => o.cabin === 'business')!.bookable).toBe(true);
+    expect(
+      offers(EMPTY_STATE, f, left, NOW, TODAY).find((o) => o.cabin === 'business')!.bookable,
+    ).toBe(true);
     const status = seatStatus(EMPTY_STATE, f, NOW);
-    const free = allSeats(f.aircraft).filter((s) => s.cabin === 'business' && status.get(s.id) === 'free');
+    const free = allSeats(f.aircraft).filter(
+      (s) => s.cabin === 'business' && status.get(s.id) === 'free',
+    );
     const party = Array.from({ length: left + 1 }, (_, i) =>
       adult({ seat: free[i]?.id ?? '1A', passport: `P${String(i).padStart(7, '0')}` }),
     );
     if (party.length <= 9) {
-      const res = createBooking(EMPTY_STATE, { flight: f, cabin: 'business', passengers: party, holder: 'me', now: NOW, today: TODAY });
+      const res = createBooking(EMPTY_STATE, {
+        flight: f,
+        cabin: 'business',
+        passengers: party,
+        holder: 'me',
+        now: NOW,
+        today: TODAY,
+      });
       expect(res.ok).toBe(false);
       if (!res.ok) expect(res.error).toMatch(/left in this cabin/);
     }
@@ -319,8 +365,19 @@ describe('booking', () => {
 
   it('refuses flights in the past and more than 9 passengers', () => {
     const past = flight('LHR', 'JFK', '2026-12-01');
-    expect(createBooking(EMPTY_STATE, { flight: past, cabin: 'economy', passengers: [adult({ seat: '30A' })], holder: 'me', now: NOW, today: TODAY }).ok).toBe(false);
-    const ten = Array.from({ length: 10 }, (_, i) => adult({ seat: `${30 + i}A`, passport: `Q${i}234567` }));
+    expect(
+      createBooking(EMPTY_STATE, {
+        flight: past,
+        cabin: 'economy',
+        passengers: [adult({ seat: '30A' })],
+        holder: 'me',
+        now: NOW,
+        today: TODAY,
+      }).ok,
+    ).toBe(false);
+    const ten = Array.from({ length: 10 }, (_, i) =>
+      adult({ seat: `${30 + i}A`, passport: `Q${i}234567` }),
+    );
     expect(book(EMPTY_STATE, ten).ok).toBe(false);
   });
 });
@@ -336,7 +393,12 @@ describe('holds', () => {
     expect(holdSeat(mine.state, f, seat, 'bob', NOW).ok).toBe(false);
     expect(holdSeat(mine.state, f, seat, 'bob', NOW + HOLD_MS + 1).ok).toBe(true);
     const booked = createBooking(mine.state, {
-      flight: f, cabin: 'economy', passengers: [adult({ seat })], holder: 'bob', now: NOW, today: TODAY,
+      flight: f,
+      cabin: 'economy',
+      passengers: [adult({ seat })],
+      holder: 'bob',
+      now: NOW,
+      today: TODAY,
     });
     expect(booked.ok).toBe(false);
   });
@@ -369,7 +431,9 @@ describe('manage booking', () => {
     const { value, state } = booked();
     const f = value.flight;
     const status = seatStatus(state, f, NOW);
-    const legroom = allSeats(f.aircraft).find((s) => s.cabin === 'economy' && s.extraLegroom && status.get(s.id) === 'free')!;
+    const legroom = allSeats(f.aircraft).find(
+      (s) => s.cabin === 'economy' && s.extraLegroom && status.get(s.id) === 'free',
+    )!;
     const res = changeSeat(state, value.pnr, value.passengers[0]!.id, legroom.id, NOW);
     if (!res.ok) throw new Error(res.error);
     expect(res.value.passengers[0]!.seat).toBe(legroom.id);
@@ -382,10 +446,14 @@ describe('manage booking', () => {
 
   it('refuses a seat already on the booking, a business seat, or a taken one', () => {
     const { value, state } = booked();
-    expect(changeSeat(state, value.pnr, value.passengers[0]!.id, value.passengers[1]!.seat, NOW).ok).toBe(false);
+    expect(
+      changeSeat(state, value.pnr, value.passengers[0]!.id, value.passengers[1]!.seat, NOW).ok,
+    ).toBe(false);
     expect(changeSeat(state, value.pnr, value.passengers[0]!.id, '1A', NOW).ok).toBe(false);
     const f = value.flight;
-    const presold = [...presoldSeats(f.id, f.aircraft)].find((id) => findSeat(f.aircraft, id)!.cabin === 'economy')!;
+    const presold = [...presoldSeats(f.id, f.aircraft)].find(
+      (id) => findSeat(f.aircraft, id)!.cabin === 'economy',
+    )!;
     expect(changeSeat(state, value.pnr, value.passengers[0]!.id, presold, NOW).ok).toBe(false);
   });
 
@@ -417,14 +485,27 @@ describe('manage booking', () => {
 describe('store', () => {
   it('round-trips through storage and survives broken storage', () => {
     const data = new Map<string, string>();
-    const storage = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) };
+    const storage = {
+      getItem: (k: string) => data.get(k) ?? null,
+      setItem: (k: string, v: string) => void data.set(k, v),
+    };
     const store = new LocalStore(storage);
     expect(store.persistent).toBe(true);
-    const state: State = { bookings: [], holds: [{ flightId: 'x', seat: '1A', holder: 'h', expiresAt: 1 }] };
+    const state: State = {
+      bookings: [],
+      holds: [{ flightId: 'x', seat: '1A', holder: 'h', expiresAt: 1 }],
+    };
     store.save(state);
     expect(new LocalStore(storage).load()).toEqual(state);
 
-    const throwing = { getItem: () => { throw new Error('denied'); }, setItem: () => { throw new Error('denied'); } };
+    const throwing = {
+      getItem: () => {
+        throw new Error('denied');
+      },
+      setItem: () => {
+        throw new Error('denied');
+      },
+    };
     const broken = new LocalStore(throwing);
     expect(broken.persistent).toBe(false);
     broken.save(state);
