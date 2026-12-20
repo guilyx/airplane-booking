@@ -16,6 +16,10 @@ A small flight booking app for a fictional airline. Search a route, pick a seat 
 
 It started in 2020 as a Python CLI for a textbook exercise (Drozdek, _Data Structures and Algorithms_, ch. 3, problem 2: reserve, cancel, check a reservation, list the passengers). This is the 2.0 rewrite: same problem, taken seriously.
 
+## Learn from this project
+
+Booking engines are a classic data-structures and system-design exercise: seat holds with a TTL, an overbooking guard, collision-free references. [docs/LEARNING.md](docs/LEARNING.md) has flashcards, the matching LeetCode-style problems and exercises.
+
 ## Features
 
 - **Search** seven cities on a hub-and-spoke network through Dubai. Schedules, block times and time zones are computed, so a late Dubai → Tokyo departure lands `+1`.
